@@ -817,15 +817,17 @@
       [656, 250, 48, true], [710, 258, 44, true]
     ];
     const WINDOWS = CITY.flatMap(([x, y, w, near], n) => {
-      const ww = near ? 4.4 : 3.4, wh = near ? 5.6 : 4.4, gapX = near ? 4.6 : 3.8, gapY = near ? 5.2 : 4.4;
-      const cols = Math.max(1, Math.floor((w - 10 + gapX) / (ww + gapX)));
-      const rows = Math.max(1, Math.floor((296 - y - 9) / (wh + gapY)));
+      const ww = near ? 4.2 : 3.2, wh = near ? 5.2 : 4.2, gapX = near ? 6.4 : 5.4, gapY = near ? 6.8 : 5.8;
+      const cols = Math.max(1, Math.floor((w - 12 + gapX) / (ww + gapX)));
+      const rows = Math.max(1, Math.floor((296 - y - 10) / (wh + gapY)));
       const used = cols * ww + (cols - 1) * gapX, left = x + (w - used) / 2;
       const list = [];
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        // Leave some of the facade dark, so the lights do not sit in a tight grid.
+        if (hash(n * 13 + c * 5, y + r * 7) < 0.22) continue;
         list.push({
-          x: left + c * (ww + gapX), y: y + 9 + r * (wh + gapY), w: ww, h: wh, near,
-          lit: hash(n * 7 + c, y + r * 3) > (near ? 0.58 : 0.7)
+          x: left + c * (ww + gapX), y: y + 10 + r * (wh + gapY), w: ww, h: wh, near,
+          lit: hash(n * 7 + c, y + r * 3) > (near ? 0.68 : 0.78)
         });
       }
       return list;
