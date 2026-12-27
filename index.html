@@ -824,10 +824,10 @@
       const list = [];
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         // Leave some of the facade dark, so the lights do not sit in a tight grid.
-        if (hash(n * 13 + c * 5, y + r * 7) < 0.22) continue;
+        if (hash(n * 13 + c * 5, y + r * 7) < 0.3) continue;
         list.push({
           x: left + c * (ww + gapX), y: y + 10 + r * (wh + gapY), w: ww, h: wh, near,
-          lit: hash(n * 7 + c, y + r * 3) > (near ? 0.68 : 0.78)
+          lit: hash(n * 7 + c, y + r * 3) > (near ? 0.74 : 0.84)
         });
       }
       return list;
@@ -836,6 +836,21 @@
       x: (i + 0.15 + hash(i, 3) * 0.7) / 22, y: 12 + hash(i, 9) * 176, r: 0.45 + hash(i, 5) * 0.6, pace: 0.5 + hash(i, 7) * 0.9, at: hash(i, 11) * TAU
     }));
 
+    // A window that sits on the jar rim reads as a light stuck on the glass.
+    function crossesJarEdge(win) {
+      const cx = centre(), wall = JARS[S.jar].wall, pad = 4, band = 8;
+      const x0 = win.x - pad, x1 = win.x + win.w + pad, y0 = win.y - pad, y1 = win.y + win.h + pad;
+      if (y1 < MOUTH_Y || y0 > BASE_Y) return false;
+      for (const y of [y0, (y0 + y1) / 2, y1]) {
+        if (y < MOUTH_Y || y > BASE_Y) continue;
+        const t = Math.max(0, Math.min(1, (y - MOUTH_Y) / (DEEP * CELL)));
+        const half = halfWidth(S.jar, t) * CELL + wall;
+        for (const x of [x0, (x0 + x1) / 2, x1]) {
+          if (Math.abs(Math.abs(x - cx) - half) < band) return true;
+        }
+      }
+      return false;
+    }
     function drawRoom(c) {
       c.fillStyle = ramp(c.createLinearGradient(0, 0, 0, 306), [[0, "#121b2c"], [0.55, "#22324a"], [0.86, "#3a475a"], [1, "#56525a"]]);
       c.fillRect(0, 0, W, H);
@@ -864,7 +879,7 @@
           c.fillRect(x, y, w, 1.4);
         }
         for (const win of WINDOWS) {
-          if (win.near !== near || win.x > W) continue;
+          if (win.near !== near || win.x > W || crossesJarEdge(win)) continue;
           c.fillStyle = win.lit ? "rgba(214, 168, 108, 0.62)" : (near ? "rgba(12, 18, 26, 0.72)" : "rgba(18, 26, 36, 0.55)");
           c.fillRect(win.x, win.y, win.w, win.h);
         }
@@ -889,7 +904,7 @@
         c.beginPath(); c.arc(s.x * W, s.y, s.r, 0, TAU); c.fill();
       }
       WINDOWS.forEach((win, i) => {
-        if (!win.lit || win.x > W) return;
+        if (!win.lit || win.x > W || crossesJarEdge(win)) return;
         const glow = 0.1 + 0.05 * Math.sin(clock * (0.4 + (i % 5) * 0.11) + i);
         c.save();
         c.filter = "blur(2.4px)";
@@ -1171,7 +1186,7 @@
       ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
       const cx = centre();
       shapeSand();
-      stamp("room", (c) => { drawRoom(c); drawShadow(c, cx); });
+      stamp("room-" + S.jar, (c) => { drawRoom(c); drawShadow(c, cx); });
       drawSky(ctx);
       stamp("back-" + S.jar, (c) => drawJarBack(c, S.jar, cx, MOUTH_Y));
       drawFlowers(ctx, cx);
