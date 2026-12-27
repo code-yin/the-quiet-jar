@@ -863,7 +863,7 @@
         }
         for (const win of WINDOWS) {
           if (win.near !== near || win.x > W) continue;
-          c.fillStyle = win.lit ? "rgba(255, 206, 140, 0.92)" : (near ? "rgba(12, 18, 26, 0.72)" : "rgba(18, 26, 36, 0.55)");
+          c.fillStyle = win.lit ? "rgba(214, 168, 108, 0.62)" : (near ? "rgba(12, 18, 26, 0.72)" : "rgba(18, 26, 36, 0.55)");
           c.fillRect(win.x, win.y, win.w, win.h);
         }
       };
@@ -888,13 +888,13 @@
       }
       WINDOWS.forEach((win, i) => {
         if (!win.lit || win.x > W) return;
-        const glow = 0.22 + 0.1 * Math.sin(clock * (0.4 + (i % 5) * 0.11) + i);
+        const glow = 0.1 + 0.05 * Math.sin(clock * (0.4 + (i % 5) * 0.11) + i);
         c.save();
         c.filter = "blur(2.4px)";
-        c.fillStyle = "rgba(255, 198, 120," + glow.toFixed(3) + ")";
+        c.fillStyle = "rgba(214, 164, 104," + glow.toFixed(3) + ")";
         c.fillRect(win.x - 1.5, win.y - 1.5, win.w + 3, win.h + 3);
         c.restore();
-        c.fillStyle = "rgba(255, 220, 164, 0.95)";
+        c.fillStyle = "rgba(220, 176, 118, 0.7)";
         c.fillRect(win.x, win.y, win.w, win.h);
       });
     }
