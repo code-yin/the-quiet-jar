@@ -806,11 +806,30 @@
 
     /* Night */
 
-    const LIGHTS = [
-      [22, 252, 5.2], [58, 268, 3.6], [96, 244, 6.4], [138, 262, 4.4], [176, 250, 5.6],
-      [228, 270, 3.8], [274, 246, 6.8], [318, 264, 4.2], [366, 252, 5.8], [418, 268, 3.6],
-      [470, 248, 6.2], [522, 262, 4.6], [574, 244, 7], [628, 266, 4], [684, 254, 5.4]
+    const CITY = [
+      [-10, 226, 42, false], [36, 210, 36, false], [78, 232, 48, false], [132, 204, 32, false],
+      [170, 220, 54, false], [230, 198, 38, false], [274, 228, 46, false], [326, 212, 34, false],
+      [366, 202, 52, false], [424, 224, 40, false], [470, 208, 58, false], [534, 230, 36, false],
+      [576, 214, 48, false], [630, 200, 42, false], [678, 222, 50, false],
+      [-8, 252, 50, true], [46, 264, 38, true], [90, 244, 58, true], [154, 258, 44, true],
+      [204, 240, 48, true], [258, 260, 54, true], [318, 248, 42, true], [366, 262, 62, true],
+      [434, 242, 46, true], [486, 256, 52, true], [544, 246, 40, true], [590, 260, 60, true],
+      [656, 250, 48, true], [710, 258, 44, true]
     ];
+    const WINDOWS = CITY.flatMap(([x, y, w, near], n) => {
+      const ww = near ? 4.4 : 3.4, wh = near ? 5.6 : 4.4, gapX = near ? 4.6 : 3.8, gapY = near ? 5.2 : 4.4;
+      const cols = Math.max(1, Math.floor((w - 10 + gapX) / (ww + gapX)));
+      const rows = Math.max(1, Math.floor((296 - y - 9) / (wh + gapY)));
+      const used = cols * ww + (cols - 1) * gapX, left = x + (w - used) / 2;
+      const list = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        list.push({
+          x: left + c * (ww + gapX), y: y + 9 + r * (wh + gapY), w: ww, h: wh, near,
+          lit: hash(n * 7 + c, y + r * 3) > (near ? 0.58 : 0.7)
+        });
+      }
+      return list;
+    });
     const STARS = Array.from({ length: 22 }, (_, i) => ({
       x: (i + 0.15 + hash(i, 3) * 0.7) / 22, y: 12 + hash(i, 9) * 176, r: 0.45 + hash(i, 5) * 0.6, pace: 0.5 + hash(i, 7) * 0.9, at: hash(i, 11) * TAU
     }));
@@ -830,32 +849,26 @@
       c.arc(46 + dx, 52 + dy, r, aim - inner + TAU, aim + inner, true);
       c.closePath(); c.fill();
 
-      const blocks = (list, top, bottom) => {
-        c.fillStyle = ramp(c.createLinearGradient(0, 210, 0, 306), [[0, top], [1, bottom]]);
-        for (const [x, y, w, h] of list) {
-          if (x > W) continue;
+      const paintCity = (near) => {
+        for (const [x, y, w, isNear] of CITY) {
+          if (isNear !== near || x > W) continue;
+          c.fillStyle = ramp(c.createLinearGradient(0, y, 0, 304), near
+            ? [[0, "#243140"], [1, "#1a232e"]]
+            : [[0, "#3a4b60"], [1, "#2c3a4c"]]);
           c.beginPath();
-          c.roundRect(x, y, w, h, 2);
+          c.rect(x, y, w, 304 - y);
           c.fill();
+          c.fillStyle = near ? "rgba(168,186,204,0.16)" : "rgba(186,202,216,0.14)";
+          c.fillRect(x, y, w, 1.4);
+        }
+        for (const win of WINDOWS) {
+          if (win.near !== near || win.x > W) continue;
+          c.fillStyle = win.lit ? "rgba(255, 206, 140, 0.92)" : (near ? "rgba(12, 18, 26, 0.72)" : "rgba(18, 26, 36, 0.55)");
+          c.fillRect(win.x, win.y, win.w, win.h);
         }
       };
-      blocks([
-        [-8, 228, 46, 90], [42, 214, 38, 104], [86, 236, 52, 82], [146, 208, 34, 110],
-        [186, 224, 58, 94], [252, 200, 40, 118], [298, 230, 48, 88], [354, 216, 36, 102],
-        [396, 206, 54, 112], [458, 226, 42, 92], [508, 212, 60, 106], [576, 232, 38, 86],
-        [620, 218, 50, 100], [678, 204, 44, 114]
-      ], "#314258", "#3d4a5a");
-      blocks([
-        [-6, 250, 54, 70], [52, 262, 40, 58], [98, 242, 62, 78], [166, 256, 46, 64],
-        [218, 238, 50, 82], [274, 258, 58, 62], [338, 246, 44, 74], [388, 260, 66, 60],
-        [460, 240, 48, 80], [514, 254, 56, 66], [576, 244, 42, 76], [624, 258, 64, 62],
-        [694, 248, 50, 72]
-      ], "#1c2733", "#24303c");
-      for (const [x, y, r] of LIGHTS) {
-        if (x > W + 20) continue;
-        c.fillStyle = ramp(c.createRadialGradient(x, y, 1, x, y, r * 2.4), [[0, "rgba(255,206,132,0.28)"], [1, "rgba(255,196,118,0)"]]);
-        c.beginPath(); c.arc(x, y, r * 2.4, 0, TAU); c.fill();
-      }
+      paintCity(false);
+      paintCity(true);
 
       // Windowsill
       c.fillStyle = ramp(c.createLinearGradient(0, 302, 0, H), [[0, "#6d5646"], [0.18, "#5c483a"], [0.62, "#4a3a30"], [1, "#3a2d26"]]);
@@ -873,14 +886,16 @@
         c.fillStyle = "rgba(255,246,226," + (0.3 + 0.2 * Math.sin(clock * s.pace + s.at)).toFixed(3) + ")";
         c.beginPath(); c.arc(s.x * W, s.y, s.r, 0, TAU); c.fill();
       }
-      LIGHTS.forEach(([x, y, r], i) => {
-        if (x > W + 20) return;
-        const glow = 0.42 + 0.16 * Math.sin(clock * (0.35 + (i % 4) * 0.13) + i * 2.1);
+      WINDOWS.forEach((win, i) => {
+        if (!win.lit || win.x > W) return;
+        const glow = 0.22 + 0.1 * Math.sin(clock * (0.4 + (i % 5) * 0.11) + i);
         c.save();
-        c.filter = "blur(3.5px)";
-        c.fillStyle = "rgba(255,206,132," + glow.toFixed(3) + ")";
-        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.filter = "blur(2.4px)";
+        c.fillStyle = "rgba(255, 198, 120," + glow.toFixed(3) + ")";
+        c.fillRect(win.x - 1.5, win.y - 1.5, win.w + 3, win.h + 3);
         c.restore();
+        c.fillStyle = "rgba(255, 220, 164, 0.95)";
+        c.fillRect(win.x, win.y, win.w, win.h);
       });
     }
 
