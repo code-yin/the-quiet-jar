@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Tonight's Jar · A Companion at the End of a Long Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" />
+  <style>
+    :root {
+      --bg: #10161f;
+      --cream: #f4ebdc;
+      --dim: #c0bbb1;
+      --focus: #f3d9a8;
+      --warm: 255, 226, 178;
+      --glass: rgba(255, 255, 255, 0.04);
+      --edge: rgba(255, 243, 222, 0.15);
+      --serif: "Lora", Georgia, "Times New Roman", serif;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); }
+    body {
+      min-height: 100dvh;
+      background:
+        radial-gradient(60rem 38rem at 22% 40%, rgba(74, 98, 130, 0.26), transparent 70%),
+        radial-gradient(44rem 30rem at 84% 62%, rgba(150, 112, 78, 0.13), transparent 70%),
+        var(--bg);
+      color: var(--cream);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    #panel:focus { outline: none; }
+    [hidden] { display: none !important; }
+
+    .app {
+      width: min(430px, 100%);
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(8px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 10px;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 11;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+    }
+    .topbar time { margin-right: auto; color: var(--dim); font-size: 14px; letter-spacing: 0.02em; }
+    .topbar button { min-height: 44px; padding: 0 14px; border-radius: 16px; font-size: 14px; }
+    #quietBtn { color: var(--dim); }
+    #leaveBtn { font-weight: 500; padding: 0 20px; }
+
+    .scene {
+      position: relative;
+      height: clamp(150px, 100svh - 515px, 400px);
+      border-radius: 24px;
+      overflow: hidden;
+      container-type: size;
+      box-shadow: 0 0 0 1px rgba(255, 243, 222, 0.07), 0 22px 50px -18px rgba(0, 0, 0, 0.6);
+    }
+    .scene canvas { display: block; width: 100%; height: 100%; }
+    .scene.can-pour canvas { cursor: ew-resize; touch-action: pan-y; }
+
+    /* ---------- Cloud ---------- */
+    .cloud {
+      position: absolute;
+      left: 2.5cqw;
+      bottom: 6.6cqh;
+      width: 24cqh;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .cloud-body {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: breathe 5.6s ease-in-out infinite;
+    }
+    .cloud-glow { transition: opacity 1.2s ease; }
+    .eye, .eye-shut, .cheek { transition: opacity 0.6s ease; }
+    .eye-shut { opacity: 0; }
+    .is-quiet .cloud-glow { opacity: 0.3; }
+    .is-quiet .eye { opacity: 0; }
+    .is-quiet .eye-shut { opacity: 1; }
+    .is-quiet .cloud-body { animation-duration: 8s; }
+    @keyframes breathe {
+      0%, 100% { transform: none; }
+      50% { transform: translateY(-1px) scale(1.022, 1.035); }
+    }
+    /* The visit is over: whatever was moving stops where it is. */
+    .is-still .cloud-body { animation-play-state: paused; }
+
+    /* ---------- Panel ---------- */
+    .panel { display: flex; flex-direction: column; gap: 14px; padding: 6px 2px 0; }
+    .panel > * { animation: rise 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) backwards; }
+    .panel > :nth-child(2) { animation-delay: 0.08s; }
+    .panel > :nth-child(3) { animation-delay: 0.16s; }
+    .panel > :nth-child(n + 4) { animation-delay: 0.22s; }
+    .panel > .count { animation-name: appear; }
+    .is-still + .panel > * { animation: none; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes appear { from { opacity: 0; } }
+
+    .speech, .label, #pourHint, .count span, .is-still + .panel .hint { font-family: var(--serif); }
+    .speech { font-size: 1.5rem; line-height: 1.4; font-weight: 500; text-wrap: balance; }
+    .label { font-size: 1.2rem; line-height: 1.4; font-weight: 500; text-wrap: balance; }
+    .hint { color: var(--dim); font-size: 0.95rem; }
+    #pourHint { color: var(--cream); font-size: 1.1rem; line-height: 1.4; text-wrap: balance; }
+    .is-still + .panel .hint { font-size: 1.2rem; }
+
+    .btn, #leaveBtn, .jars button, .drawn {
+      border: 1px solid var(--edge);
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px -12px rgba(0, 0, 0, 0.55);
+    }
+    .btn, .jars button { border-radius: 16px; }
+    .btn { min-height: 48px; padding: 10px 18px; font-weight: 500; font-size: 0.97rem; text-align: center; }
+    .btn, .jars button, #leaveBtn, #quietBtn, .deck button.card, .sand, #resetBtn {
+      transition: transform 0.28s var(--spring), border-color 0.25s, background-color 0.25s, box-shadow 0.25s, color 0.25s;
+    }
+    .link {
+      min-height: 44px;
+      padding: 6px 4px;
+      color: var(--dim);
+      font-size: 0.95rem;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      text-decoration-color: rgba(var(--warm), 0.3);
+      transition: color 0.25s, text-decoration-color 0.25s;
+    }
+    @media (hover: hover) {
+      .btn:hover, .jars button:hover, #leaveBtn:hover {
+        transform: translateY(-2px);
+        border-color: rgba(var(--warm), 0.5);
+        background: rgba(255, 246, 230, 0.075);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 22px -4px rgba(var(--warm), 0.24), 0 12px 24px -14px rgba(0, 0, 0, 0.6);
+      }
+      .deck button.card:hover { transform: translateY(-4px); box-shadow: 0 0 24px -2px rgba(var(--warm), 0.3); }
+      .link:hover, #quietBtn:hover { color: var(--cream); }
+      .link:hover { text-decoration-color: rgba(var(--warm), 0.8); }
+      #resetBtn:hover { color: var(--cream); border-color: rgba(var(--warm), 0.35); }
+    }
+    .btn:active, .jars button:active, #leaveBtn:active, .deck button.card:active { transform: scale(0.97); transition-duration: 0.09s; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+    .stack { display: grid; gap: 9px; }
+    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .three .btn { min-height: 76px; padding: 10px 4px; }
+
+    .jars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .jars button { padding: 11px 0 10px; font-size: 0.88rem; font-weight: 500; }
+    .jars canvas { display: block; width: 60px; height: 62px; margin: 0 auto 6px; }
+
+    /* ---------- Sand and flow ---------- */
+    .sands { display: flex; justify-content: space-between; max-width: 380px; padding: 22px 4px 0; }
+    .sand {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 6px;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .sand canvas { display: block; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; }
+    .sand::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 33% 24%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 32%, transparent 46%),
+        radial-gradient(circle at 42% 34%, transparent 52%, rgba(12, 16, 24, 0.42) 100%);
+      box-shadow: 0 5px 12px -3px rgba(0, 0, 0, 0.55);
+    }
+    .sand[aria-pressed="true"] { box-shadow: inset 0 0 0 2px rgba(255, 241, 214, 0.92), 0 0 20px 1px rgba(var(--warm), 0.32); }
+    .sand:active { transform: scale(0.94); }
+    .sand .tip {
+      position: absolute;
+      left: 50%;
+      bottom: 100%;
+      transform: translateX(-50%);
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 0.92rem;
+      line-height: 1.3;
+      color: var(--cream);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .sand:focus-visible .tip, .sand.show-tip .tip { opacity: 1; }
+    @media (hover: hover) { .sand:hover .tip { opacity: 1; } }
+
+    .flow { display: flex; align-items: center; gap: 12px; }
+    .flow svg { flex: none; }
+    .flow input {
+      --fill: calc(14px + (100% - 28px) * var(--v, 0));
+      --track: linear-gradient(90deg, rgba(214, 170, 116, 0.5), rgba(248, 218, 168, 0.95)) 0 0 / var(--fill) 100% no-repeat, rgba(255, 255, 255, 0.09);
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .flow input:focus-visible { outline-offset: -2px; border-radius: 22px; }
+    .flow input::-webkit-slider-runnable-track {
+      height: 12px; border-radius: 6px; background: var(--track);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 243, 222, 0.09);
+    }
+    .flow input::-moz-range-track {
+      height: 12px; border-radius: 6px; background: var(--track);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 243, 222, 0.09);
+    }
+    .flow input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px; height: 28px; margin-top: -8px;
+      border-radius: 50%; border: 0;
+      background: radial-gradient(circle at 36% 30%, #fffaf0, #f1dfc0 62%, #d9bd92);
+      box-shadow: 0 0 16px 2px rgba(var(--warm), 0.42), 0 3px 8px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.25s;
+    }
+    .flow input::-moz-range-thumb {
+      width: 28px; height: 28px; border-radius: 50%; border: 0;
+      background: radial-gradient(circle at 36% 30%, #fffaf0, #f1dfc0 62%, #d9bd92);
+      box-shadow: 0 0 16px 2px rgba(var(--warm), 0.42), 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+    .flow input:active::-webkit-slider-thumb { box-shadow: 0 0 24px 5px rgba(var(--warm), 0.55), 0 3px 8px rgba(0, 0, 0, 0.45); }
+
+    /* ---------- Rest cards ---------- */
+    .deck { display: flex; justify-content: center; gap: 14px; }
+    .card { width: 96px; border-radius: 12px; box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.65); }
+    .card svg { display: block; width: 100%; height: auto; border-radius: inherit; }
+    .drawn { display: flex; align-items: center; gap: 18px; padding: 12px; border-radius: 16px; }
+    .drawn .label { margin-bottom: 4px; font-size: 1.35rem; }
+    .card.front { flex: none; width: 94px; animation: turn 0.5s cubic-bezier(0.22, 0.8, 0.3, 1); }
+    @keyframes turn { from { transform: perspective(500px) rotateY(88deg); } }
+
+    .count {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      width: 100%;
+      background: radial-gradient(34rem 26rem at 50% 46%, #111823, #080b10 78%);
+      display: grid;
+      place-items: center;
+      padding: 80px 34px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .count:focus-visible { outline: none; }
+    .count span { max-width: 23rem; font-size: 1.4rem; line-height: 1.5; text-wrap: balance; transition: color 0.4s; }
+    .count.is-running span { color: #77818a; }
+
+    footer { color: #a3a49f; font-size: 0.75rem; line-height: 1.5; padding-top: 4px; }
+    footer br { display: none; }
+    footer a { color: var(--cream); text-underline-offset: 3px; text-decoration-color: rgba(var(--warm), 0.45); }
+    #resetBtn {
+      position: relative;
+      margin-left: 8px;
+      padding: 1px 11px;
+      border: 1px solid rgba(255, 243, 222, 0.1);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.025);
+      color: #9b9d9b;
+      font-size: 0.72rem;
+    }
+    #resetBtn::after { content: ""; position: absolute; inset: -8px; }
+
+    /* ---------- Sizes ---------- */
+    @media (max-width: 859px) {
+      footer { padding-bottom: 58px; }
+    }
+    @media (max-width: 859px) and (max-height: 720px) {
+      .app { gap: 5px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+      .stack { gap: 6px; }
+      .scene { height: clamp(140px, 100svh - 476px, 400px); }
+      .panel { gap: 8px; padding-top: 2px; }
+      .btn { min-height: 44px; padding: 8px 16px; }
+      .three .btn { min-height: 62px; }
+      .sands { padding-top: 20px; }
+      .sand { width: 52px; height: 52px; }
+      .drawn { padding: 10px; }
+      .card.front { width: 84px; }
+      .link { min-height: 40px; }
+    }
+    @media (max-width: 345px) {
+      .jars { gap: 6px; }
+      .jars canvas { width: 52px; height: 54px; }
+      .btn { font-size: 0.9rem; }
+      .drawn { gap: 14px; }
+      .drawn .label { font-size: 1.12rem; }
+      .drawn .hint { font-size: 0.88rem; }
+      .card.front { width: 76px; }
+    }
+    @media (max-width: 345px) and (max-height: 600px) {
+      .app { gap: 4px; }
+      .scene { height: 96px; }
+      .panel { gap: 6px; }
+      .speech, .label { font-size: 1.15rem; }
+      #pourHint { font-size: 1rem; }
+      .sands { padding-top: 14px; }
+      .sand { width: 46px; height: 46px; }
+      .three .btn { min-height: 54px; }
+      .jars button { padding: 6px 0 6px; }
+      .jars canvas { width: 44px; height: 46px; margin-bottom: 2px; }
+      .drawn { padding: 8px; }
+      .card.front { width: 68px; }
+      footer { font-size: 0.7rem; padding-bottom: 68px; }
+    }
+    @media (min-width: 600px) and (max-width: 859px) and (min-height: 860px) {
+      .app { width: min(560px, 100%); grid-template-rows: none; align-content: center; gap: 16px; }
+      .scene { height: 460px; }
+      .panel { min-height: 290px; }
+      .speech { font-size: 1.7rem; }
+    }
+    @media (min-width: 860px) {
+      .app {
+        width: min(1080px, 100%);
+        padding: 20px 24px;
+        grid-template-columns: 1.25fr 1fr;
+        grid-template-rows: auto auto auto;
+        align-content: center;
+        gap: 12px 44px;
+      }
+      .topbar, footer { grid-column: 1 / -1; }
+      .scene { height: min(clamp(340px, 100svh - 176px, 580px), 50vw); }
+      .panel { justify-content: center; gap: 20px; padding: 0; }
+      .speech { font-size: 1.75rem; }
+      .label { font-size: 1.35rem; }
+      #pourHint { font-size: 1.25rem; }
+      .is-still + .panel .hint { font-size: 1.35rem; }
+      .drawn { padding: 18px; gap: 22px; }
+      .drawn .label { font-size: 1.5rem; }
+      .card.front { width: 124px; }
+      .card { width: 108px; }
+      #resetBtn { margin-left: 10px; padding: 3px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <time>11:04 pm</time>
+      <button type="button" id="quietBtn" aria-pressed="false">Quiet the cloud</button>
+      <button type="button" id="leaveBtn">Leave</button>
+    </header>
+
+    <div class="scene" id="scene">
+      <canvas id="stage" role="img" aria-label="A jar on a windowsill at night, under a hanging hourglass"></canvas>
+      <svg class="cloud" viewBox="13 10 94 78" role="img" aria-label="A small cloud companion">
+        <defs>
+          <radialGradient id="cloudGlow">
+            <stop offset="0" stop-color="#ffe9c4" stop-opacity="0.42"/>
+            <stop offset="0.5" stop-color="#ffdfb0" stop-opacity="0.15"/>
+            <stop offset="1" stop-color="#ffdfb0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="cloudFill" gradientUnits="userSpaceOnUse" cx="52" cy="34" r="66">
+            <stop offset="0" stop-color="#fffaf0"/>
+            <stop offset="0.55" stop-color="#f7ecd9"/>
+            <stop offset="1" stop-color="#d9c5ab"/>
+          </radialGradient>
+          <radialGradient id="puff">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="blush">
+            <stop offset="0" stop-color="#e8a385" stop-opacity="0.75"/>
+            <stop offset="1" stop-color="#e8a385" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="cloudShade">
+            <stop offset="0" stop-color="#0b0805" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="#0b0805" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse class="cloud-glow" cx="61" cy="54" rx="82" ry="72" fill="url(#cloudGlow)"/>
+        <ellipse cx="62" cy="83" rx="50" ry="6" fill="url(#cloudShade)"/>
+        <g class="cloud-body">
+          <g fill="url(#cloudFill)">
+            <circle cx="32" cy="66" r="17"/>
+            <circle cx="43" cy="50" r="17"/>
+            <circle cx="62" cy="42" r="22"/>
+            <circle cx="81" cy="52" r="17"/>
+            <circle cx="90" cy="67" r="16"/>
+            <rect x="28" y="56" width="66" height="27" rx="13.5"/>
+          </g>
+          <circle cx="57" cy="33" r="13" fill="url(#puff)"/>
+          <circle cx="37" cy="46" r="9" fill="url(#puff)" opacity="0.8"/>
+          <circle cx="83" cy="46" r="8" fill="url(#puff)" opacity="0.6"/>
+          <g id="eyes">
+            <rect class="eye" x="47.5" y="50" width="7" height="13" rx="3.5" fill="#2b231d"/>
+            <rect class="eye" x="67.5" y="50" width="7" height="13" rx="3.5" fill="#2b231d"/>
+            <g class="eye-shut" fill="none" stroke="#2b231d" stroke-width="2.3" stroke-linecap="round">
+              <path d="M46 57q5 4.6 10 0"/>
+              <path d="M66 57q5 4.6 10 0"/>
+            </g>
+          </g>
+          <ellipse class="cheek" cx="41" cy="67" rx="7.5" ry="5" fill="url(#blush)"/>
+          <ellipse class="cheek" cx="81" cy="67" rx="7.5" ry="5" fill="url(#blush)"/>
+        </g>
+      </svg>
+    </div>
+
+    <main class="panel" id="panel" tabindex="-1"></main>
+
+    <footer>
+      For ordinary tiredness, not a crisis service. In Aotearoa New Zealand, call or text
+      <a href="tel:1737">1737</a> to reach a person, or call <a href="tel:111">111</a> in an emergency.
+      <br /><button type="button" id="resetBtn">Restart demo</button>
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    const panel = $("panel"), scene = $("scene"), stage = $("stage");
+    const ctx = stage.getContext("2d");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    /* ---------- Content ---------- */
+
+    // Tips are images from nature, never names of moods.
+    const SANDS = [
+      { name: "blue",   rgb: [123, 143, 161], tip: "Fog" },
+      { name: "amber",  rgb: [212, 154, 106], tip: "Static" },
+      { name: "violet", rgb: [163, 147, 179], tip: "Dusk" },
+      { name: "green",  rgb: [139, 168, 142], tip: "Moss" }
+    ];
+
+    // spread: how far a grain can slide. scatter: how wide it lands.
+    // The material changes the look and the fall. Nothing is inferred from it.
+    const JARS = {
+      glass: { label: "Glass", wall: 5, spread: 3, scatter: 1 },
+      clay:  { label: "Clay",  wall: 10, spread: 2, scatter: 1 },
+      tin:   { label: "Tin",   wall: 7, spread: 3, scatter: 5 },
+      wood:  { label: "Wood",  wall: 10, spread: 2, scatter: 2 }
+    };
+
+    const SMALL = {
+      tonight: ["Open the document", "Write one rough sentence", "List what is left"],
+      morning: ["Open the document first", "Ask about an extension", "Write one rough sentence"]
+    };
+
+    const frame = (inner) =>
+      '<svg viewBox="0 0 120 184" aria-hidden="true"><defs><linearGradient id="paper" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fbf3e3"/><stop offset="1" stop-color="#e8d8bd"/></linearGradient></defs><rect width="120" height="184" rx="12" fill="url(#paper)"/>' +
+      '<rect x="7" y="7" width="106" height="170" rx="8" fill="none" stroke="#a98a66" stroke-width="1" opacity="0.7"/>' + inner + "</svg>";
+    const CARDS = [
+      { name: "The Bowl", line: "Eat something. Toast counts.", keep: "Eat something",
+        art: frame('<g fill="none" stroke="#7B8FA1" stroke-width="4" stroke-linecap="round"><path d="M46 74c-7-9 7-14 0-24"/><path d="M61 70c-7-9 7-14 0-24"/><path d="M76 74c-7-9 7-14 0-24"/></g><path d="M26 86h68c0 24-14 38-34 38S26 110 26 86z" fill="#D49A6A"/><rect x="46" y="122" width="28" height="7" rx="3" fill="#a8703f"/><path d="M22 86h76" stroke="#a8703f" stroke-width="5" stroke-linecap="round"/>') },
+      { name: "The Stretch", line: "Move a little. To the kitchen and back counts.", keep: "Move a little",
+        art: frame('<circle cx="60" cy="60" r="34" fill="#dfd0b4"/><circle cx="60" cy="66" r="11" fill="#6d8a70"/><g fill="none" stroke="#6d8a70" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M60 88v28"/><path d="M60 90C44 84 36 68 40 44"/><path d="M60 90c16-6 24-22 20-46"/><path d="M60 116l-15 30"/><path d="M60 116l15 30"/></g>') },
+      { name: "The Little Screen", line: "Watch something short. Something you have already seen counts.", keep: "Watch something short",
+        art: frame('<path d="M60 62L44 42M60 62l17-22" stroke="#6b5a7c" stroke-width="4" stroke-linecap="round"/><rect x="24" y="62" width="72" height="56" rx="10" fill="#A393B3"/><rect x="32" y="70" width="46" height="40" rx="7" fill="#33303c"/><circle cx="57" cy="87" r="9" fill="#efe4d0"/><circle cx="61" cy="84" r="8" fill="#33303c"/><circle cx="87" cy="80" r="3.5" fill="#efe4d0"/><circle cx="87" cy="92" r="3.5" fill="#efe4d0"/><path d="M38 118l-5 12M82 118l5 12" stroke="#6b5a7c" stroke-width="5" stroke-linecap="round"/>') }
+    ];
+    const CARD_BACK = '<svg viewBox="0 0 120 184" aria-hidden="true"><defs><linearGradient id="night" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#43566b"/><stop offset="1" stop-color="#232f3e"/></linearGradient></defs><rect width="120" height="184" rx="12" fill="url(#night)"/><rect x="8" y="8" width="104" height="168" rx="8" fill="none" stroke="#d9c49c" stroke-width="1" opacity="0.6"/><path d="M42 62h36M42 122h36M46 62c0 20 10 22 10 30s-10 10-10 30M74 62c0 20-10 22-10 30s10 10 10 30" fill="none" stroke="#c9b48e" stroke-width="3" stroke-linecap="round"/><path d="M50 119c2-9 6-12 10-14 4 2 8 5 10 14z" fill="#c9b48e"/></svg>';
+
+    /* ---------- State ---------- */
+
+    let S;
+    function freshState() {
+      return {
+        phase: "open", jar: "glass", sand: 0, flow: 0,
+        runs: [], counts: [0, 0, 0, 0], pace: { slow: 0, mid: 0, fast: 0 },
+        grid: new Uint8Array(GW * GH), tone: new Int8Array(GW * GH),
+        falling: [], settled: 0, prev: 0, blend: 0, debt: 0, full: false,
+        lift: 0, bloom: 0, said: "", card: null, lastCard: -1
+      };
+    }
+    let quiet = false;
+
+    /* ---------- Sand ---------- */
+
+    // The grid covers the drop from the hourglass neck to the bottom of the jar.
+    const BLEND = 420;
+    const CELL = 2, GW = 80, AIR = 27, DEEP = 76, GH = AIR + DEEP, MID = GW / 2;
+    const NECK_Y = 106, MOUTH_Y = NECK_Y + AIR * CELL, BASE_Y = MOUTH_Y + DEEP * CELL;
+
+    function halfWidth(jar, t) {
+      if (jar === "clay") return t < 0.45 ? 24 + 14 * Math.sin((t / 0.45) * Math.PI / 2) : 38 - 11 * Math.pow((t - 0.45) / 0.55, 2);
+      if (jar === "tin") return 35;
+      if (jar === "wood") return 31 + 6 * Math.sin(Math.PI * t);
+      if (t < 0.07) return 27;
+      if (t < 0.22) return 27 + 10 * Math.sin(((t - 0.07) / 0.15) * Math.PI / 2);
+      return t > 0.92 ? 37 - 7 * Math.pow((t - 0.92) / 0.08, 2) : 37;
+    }
+    function open(x, y) {
+      if (y >= GH || x < 0 || x >= GW) return false;
+      const half = y < AIR ? 9 : halfWidth(S.jar, (y - AIR) / DEEP);
+      return Math.abs(x + 0.5 - MID) <= half && S.grid[y * GW + x] === 0;
+    }
+
+    const hash = (x, y) => {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    // Each sand has its own grain, so colour is never the only difference.
+    function toneAt(sand, x, y) {
+      const r = hash(x, y);
+      if (sand === 0) return (r - 0.5) * 12;
+      if (sand === 1) return r > 0.86 ? 40 : r < 0.12 ? -38 : (r - 0.5) * 14;
+      if (sand === 2) return (x + y) % 5 === 0 ? -30 : (r - 0.5) * 12;
+      return hash(x >> 1, y >> 1) > 0.6 ? 18 : -7 + (r - 0.5) * 8;
+    }
+
+    // Moves one grain by one cell. Returns false once it has come to rest.
+    function fall(g) {
+      if (open(g.x, g.y + 1)) { g.y++; return true; }
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      for (const d of [dir, -dir]) {
+        for (let i = 1; i <= JARS[S.jar].spread; i++) {
+          if (!open(g.x + d * i, g.y)) break;
+          if (open(g.x + d * i, g.y + 1)) { g.x += d * i; g.y++; return true; }
+        }
+      }
+      return false;
+    }
+    function settle(g) {
+      const i = g.y * GW + g.x;
+      if (g.y < AIR || S.grid[i]) { S.full = S.full || g.y < AIR + 1; return; }
+      S.grid[i] = g.sand + 1;
+      S.tone[i] = toneAt(g.sand, g.x, g.y);
+      S.settled++;
+      if (g.y <= AIR + 2 && Math.abs(g.x - MID) < 5) S.full = true;
+    }
+    function pourGrain() {
+      const width = JARS[S.jar].scatter + S.flow * 2;
+      // After a change of colour the two sands mingle for a moment.
+      const mingled = S.blend > 0 && Math.random() < (S.blend / BLEND) * 0.6;
+      if (S.blend > 0) S.blend--;
+      const g = { x: Math.round(MID + (Math.random() - 0.5) * width), y: Math.floor(Math.random() * 7), v: 1.5 + Math.random() * 1.5, sand: mingled ? S.prev : S.sand };
+      S.falling.push(g);
+      S.counts[g.sand]++;
+      S.pace[S.flow < 0.36 ? "slow" : S.flow > 0.7 ? "fast" : "mid"]++;
+      const last = S.runs[S.runs.length - 1];
+      if (last && last.sand === S.sand) last.n++;
+      else S.runs.push({ sand: S.sand, n: 1 });
+    }
+    function stepSand(dt) {
+      if (S.flow > 0 && !S.full) {
+        S.debt += (25 + 500 * Math.pow(S.flow, 1.4)) * dt;
+        while (S.debt >= 1) { S.debt--; pourGrain(); }
+      }
+      const still = [];
+      for (const g of S.falling) {
+        // With reduced motion the grain is placed directly, without a visible fall.
+        const steps = motion.matches ? 1000 : Math.floor(g.v);
+        g.v = Math.min(7, g.v + 0.35);
+        let moving = true;
+        for (let i = 0; i < steps && moving; i++) moving = fall(g);
+        if (moving) still.push(g); else settle(g);
+      }
+      S.falling = still;
+    }
+    function settleAll() {
+      for (const g of S.falling) { while (fall(g)); settle(g); }
+      S.falling = [];
+    }
+
+    /* ---------- Drawing ---------- */
+
+    const css = (c, a) => "rgba(" + c.map(Math.round).join(",") + "," + (a === undefined ? 1 : a) + ")";
+    const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    const TAU = Math.PI * 2;
+    function ramp(g, stops) { stops.forEach(([at, colour]) => g.addColorStop(at, colour)); return g; }
+
+    // Sand is stored in coarse cells and painted in fine grains, FINE to a cell.
+    const FINE = 4, FW = GW * FINE, FH = GH * FINE, TILE = 160;
+
+    // Each sand keeps its own texture: smooth, speckled, banded, mottled.
+    function grainTone(sand, x, y) {
+      const r = hash(x + sand * 7, y) - 0.5;
+      if (sand === 0) return r * 17;
+      if (sand === 1) {
+        const speck = hash((x >> 1) + 3, y >> 1);
+        return speck > 0.86 ? 34 : speck < 0.13 ? -34 : r * 14;
+      }
+      if (sand === 2) return 5 - 25 * Math.max(0, Math.cos(((x + y) / (5 * FINE)) * TAU)) + r * 12;
+      const u = x / 10, v = y / 10, x0 = Math.floor(u), y0 = Math.floor(v);
+      const s = (t) => t * t * (3 - 2 * t), a = s(u - x0), b = s(v - y0);
+      const at = (i, j) => hash((i % 16) + 31, (j % 16) + 17);
+      const n = (at(x0, y0) * (1 - a) + at(x0 + 1, y0) * a) * (1 - b) + (at(x0, y0 + 1) * (1 - a) + at(x0 + 1, y0 + 1) * a) * b;
+      return Math.max(-1, Math.min(1, (n - 0.5) * 6)) * 15 + r * 10;
+    }
+    const TONES = SANDS.map((_, sand) => {
+      const t = new Int8Array(TILE * TILE);
+      for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) t[y * TILE + x] = grainTone(sand, x, y);
+      return t;
+    });
+    function sandTile(sand, cells, scale) {
+      const size = cells * scale, tile = document.createElement("canvas");
+      tile.width = tile.height = size;
+      const c = tile.getContext("2d"), img = c.createImageData(size, size), rgb = SANDS[sand].rgb;
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 4, tone = TONES[sand][(y % TILE) * TILE + (x % TILE)];
+        img.data[i] = rgb[0] + tone; img.data[i + 1] = rgb[1] + tone; img.data[i + 2] = rgb[2] + tone; img.data[i + 3] = 255;
+      }
+      c.putImageData(img, 0, 0);
+      return tile;
+    }
+    const bulbTiles = SANDS.map((_, i) => sandTile(i, TILE / FINE, FINE));
+
+    const sandLayer = document.createElement("canvas");
+    sandLayer.width = FW; sandLayer.height = FH;
+    const sandCtx = sandLayer.getContext("2d");
+    const sandPixels = sandCtx.createImageData(FW, FH);
+    // A grain near a border may take the colour of a neighbouring cell, so layers meet softly.
+    const strayX = new Int8Array(FW * FH), strayY = new Int8Array(FW * FH);
+    for (let i = 0; i < strayX.length; i++) {
+      strayX[i] = Math.round((Math.random() + Math.random() - 1) * 3);
+      strayY[i] = Math.round((Math.random() + Math.random() - 1) * 2.6);
+    }
+    const roundness = Float32Array.from({ length: FW }, (_, x) => {
+      const d = (x - FW / 2) / (FW / 2);
+      return 5 - 40 * Math.pow(Math.abs(d + 0.12), 2.6);
+    });
+
+    const surface = new Float32Array(FW);
+    const solid = new Uint8Array(GW * GH);
+    let shapedFor = null, shapedAt = -1;
+
+    // Turns the pile of cells into a smooth dune. The cells themselves are not changed.
+    function shapeSand() {
+      if (shapedFor === S && shapedAt === S.settled) return;
+      shapedFor = S; shapedAt = S.settled;
+      if (!S.settled) return;
+      const PAD = 10, tops = new Float32Array(GW + PAD * 2).fill(GH);
+      let first = -1, final = -1;
+      for (let x = 0; x < GW; x++) {
+        let y = AIR;
+        while (y < GH && !S.grid[y * GW + x]) y++;
+        if (y === GH) continue;
+        if (first < 0) first = x;
+        final = x;
+        tops[x + PAD] = y;
+        let colour = S.grid[y * GW + x];
+        for (let k = 0; k < GH; k++) {
+          if (k > y && S.grid[k * GW + x]) colour = S.grid[k * GW + x];
+          solid[k * GW + x] = colour;
+        }
+      }
+      if (first < 0) return;
+      let from = first;
+      for (let x = 0; x < GW; x++) {
+        if (tops[x + PAD] < GH) { from = x; continue; }
+        for (let k = 0; k < GH; k++) solid[k * GW + x] = solid[k * GW + from];
+      }
+      // Against the wall the surface runs on; in the open it slopes down to the floor.
+      const atWall = (x, y) => Math.abs(x + 0.5 - MID) > halfWidth(S.jar, (y - AIR) / DEEP);
+      const leftTop = tops[first + PAD], rightTop = tops[final + PAD];
+      if (atWall(first - 1, leftTop)) tops.fill(leftTop, 0, first + PAD);
+      if (atWall(final + 1, rightTop)) tops.fill(rightTop, final + PAD + 1);
+      let line = tops;
+      for (let pass = 0; pass < 2; pass++) {
+        const next = new Float32Array(line.length);
+        for (let i = 0; i < line.length; i++) {
+          let sum = 0;
+          for (let k = -4; k <= 4; k++) sum += line[Math.max(0, Math.min(line.length - 1, i + k))];
+          next[i] = sum / 9;
+        }
+        line = next;
+      }
+      for (let x = 0; x < FW; x++) {
+        const u = (x + 0.5) / FINE - 0.5 + PAD, i = Math.floor(u), t = u - i;
+        const y = (line[i] * (1 - t) + line[i + 1] * t) * FINE;
+        surface[x] = y + Math.sin(x * 0.047 + 0.9) * 2.2 * Math.min(1, (FH - y) / 60);
+      }
+
+      const d = sandPixels.data;
+      d.fill(0);
+      for (let y = AIR * FINE; y < FH; y++) {
+        const row = y * FW, cellY = y >> 2, toneRow = (y % TILE) * TILE;
+        for (let x = 0; x < FW; x++) {
+          const depth = y + 1 - surface[x];
+          if (depth <= 0) continue;
+          const i = row + x;
+          const cy = Math.max(0, Math.min(GH - 1, cellY + strayY[i])), cx = Math.max(0, Math.min(GW - 1, (x >> 2) + strayX[i]));
+          const sand = solid[cy * GW + cx] - 1, rgb = SANDS[sand].rgb;
+          const tone = TONES[sand][toneRow + (x % TILE)] + roundness[x] + (depth < 9 ? (9 - depth) * 2.4 : 0) - depth * 0.035;
+          const p = i * 4;
+          d[p] = rgb[0] + tone; d[p + 1] = rgb[1] + tone; d[p + 2] = rgb[2] + tone;
+          d[p + 3] = depth < 1 ? depth * 255 : 255;
+        }
+      }
+      sandCtx.putImageData(sandPixels, 0, 0);
+    }
+    // Height of the sand, in scene units, dx away from the middle of the jar.
+    function surfaceAt(dx) {
+      if (!S.settled) return BASE_Y;
+      return Math.min(BASE_Y, NECK_Y + (surface[Math.round(((dx + GW) / CELL) * FINE)] / FINE) * CELL);
+    }
+
+    let W = 400, H = 360, scale = 1, dpr = 1;
+    // Things that do not move are painted once per size, at full screen resolution.
+    let still = new Map();
+    function resize() {
+      const r = scene.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      stage.width = Math.round(r.width * dpr);
+      stage.height = Math.round(r.height * dpr);
+      scale = r.height / H;
+      W = r.width / scale;
+      still = new Map();
+      draw();
+    }
+    function stamp(key, paint) {
+      let layer = still.get(key);
+      if (!layer) {
+        layer = document.createElement("canvas");
+        layer.width = stage.width; layer.height = stage.height;
+        const c = layer.getContext("2d");
+        c.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+        paint(c);
+        still.set(key, layer);
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(layer, 0, 0);
+      ctx.restore();
+    }
+    const centre = () => Math.round(W * 0.6);
+
+    /* Night */
+
+    const LIGHTS = [[17, 259], [121, 247], [136, 263], [241, 253], [303, 268], [352, 250], [367, 266], [414, 262], [484, 252], [566, 264], [640, 256]];
+    const STARS = Array.from({ length: 22 }, (_, i) => ({
+      x: (i + 0.15 + hash(i, 3) * 0.7) / 22, y: 12 + hash(i, 9) * 176, r: 0.45 + hash(i, 5) * 0.6, pace: 0.5 + hash(i, 7) * 0.9, at: hash(i, 11) * TAU
+    }));
+
+    function drawRoom(c) {
+      c.fillStyle = ramp(c.createLinearGradient(0, 0, 0, 306), [[0, "#121b2c"], [0.55, "#22324a"], [0.86, "#3a475a"], [1, "#56525a"]]);
+      c.fillRect(0, 0, W, H);
+
+      c.fillStyle = ramp(c.createRadialGradient(46, 52, 8, 46, 52, 96), [[0, "rgba(255,238,205,0.26)"], [0.35, "rgba(255,232,194,0.09)"], [1, "rgba(255,232,194,0)"]]);
+      c.fillRect(0, 0, 160, 160);
+      // The crescent is one shape between two arcs, so its edge stays clean.
+      const dx = 7.5, dy = -5.5, R = 15, r = 13.4, gap = Math.hypot(dx, dy), aim = Math.atan2(dy, dx);
+      const outer = Math.acos((gap * gap + R * R - r * r) / (2 * gap * R)), inner = Math.PI - Math.acos((gap * gap + r * r - R * R) / (2 * gap * r));
+      c.fillStyle = ramp(c.createLinearGradient(32, 40, 52, 68), [[0, "#fff6e2"], [1, "#e8d6b2"]]);
+      c.beginPath();
+      c.arc(46, 52, R, aim + outer, aim - outer + TAU);
+      c.arc(46 + dx, 52 + dy, r, aim - inner + TAU, aim + inner, true);
+      c.closePath(); c.fill();
+
+      const block = (list, top, bottom) => {
+        c.fillStyle = ramp(c.createLinearGradient(0, 215, 0, 306), [[0, top], [1, bottom]]);
+        for (const [x, y, w] of list) if (x < W) { c.beginPath(); c.roundRect(x, y, w, 100, 1.5); c.fill(); }
+      };
+      block([[-6, 226, 40], [40, 238, 34], [86, 214, 30], [128, 232, 52], [196, 218, 36], [246, 236, 48], [310, 212, 32], [356, 232, 50], [430, 220, 40], [500, 234, 60], [590, 218, 44], [650, 230, 80]], "#2a394d", "#46505f");
+      block([[0, 244, 62], [62, 262, 42], [104, 234, 54], [158, 256, 66], [224, 240, 50], [274, 260, 60], [334, 236, 58], [392, 254, 72], [468, 240, 80], [550, 256, 70], [624, 242, 100]], "#17212d", "#212b36");
+      for (const [x, y] of LIGHTS) {
+        c.fillStyle = ramp(c.createRadialGradient(x + 2.5, y + 3.5, 1, x + 2.5, y + 3.5, 17), [[0, "rgba(255,196,118,0.3)"], [1, "rgba(255,196,118,0)"]]);
+        c.fillRect(x - 16, y - 15, 37, 37);
+      }
+
+      // Windowsill
+      c.fillStyle = ramp(c.createLinearGradient(0, 304, 0, H), [[0, "#8a6a52"], [0.07, "#775a45"], [0.5, "#5b4333"], [1, "#3f2e24"]]);
+      c.fillRect(0, 304, W, H - 304);
+      c.fillStyle = "rgba(255,226,184,0.2)"; c.fillRect(0, 304, W, 1);
+      c.lineWidth = 0.8;
+      for (let i = 0; i < 7; i++) {
+        const y = 313 + i * 7.2 + hash(i, 2) * 3;
+        c.strokeStyle = "rgba(30,18,10," + (0.1 + hash(i, 4) * 0.12) + ")";
+        c.beginPath(); c.moveTo(0, y);
+        for (let x = 0; x < W; x += 60) c.quadraticCurveTo(x + 30, y + (hash(i, x) - 0.5) * 5, x + 60, y + (hash(x, i) - 0.5) * 1.5);
+        c.stroke();
+      }
+      c.fillStyle = ramp(c.createRadialGradient(W / 2, 170, 120, W / 2, 180, Math.max(W, H) * 0.72), [[0, "rgba(6,9,15,0)"], [1, "rgba(6,9,15,0.5)"]]);
+      c.fillRect(0, 0, W, H);
+    }
+    function drawSky(c) {
+      for (const s of STARS) {
+        if (Math.hypot(s.x * W - 46, s.y - 52) < 30) continue;
+        c.fillStyle = "rgba(255,246,226," + (0.3 + 0.2 * Math.sin(clock * s.pace + s.at)).toFixed(3) + ")";
+        c.beginPath(); c.arc(s.x * W, s.y, s.r, 0, TAU); c.fill();
+      }
+      LIGHTS.forEach(([x, y], i) => {
+        if (x > W) return;
+        c.fillStyle = "rgba(255,205,132," + (0.68 + 0.16 * Math.sin(clock * (0.35 + (i % 4) * 0.13) + i * 2.1)).toFixed(3) + ")";
+        c.beginPath(); c.roundRect(x, y, 5, 7, 0.8); c.fill();
+      });
+    }
+
+    /* Jars */
+
+    function jarPath(c, jar, cx, top, grow) {
+      const foot = top + DEEP * CELL + (grow ? 7 : 0), corner = grow ? 8 : 5, side = [];
+      for (let i = 0; i < DEEP - 2; i++) side.push([halfWidth(jar, i / DEEP) * CELL + grow, top + i * CELL]);
+      const w = halfWidth(jar, 1) * CELL + grow;
+      c.beginPath();
+      side.forEach(([x, y], i) => (i ? c.lineTo(cx + x, y) : c.moveTo(cx + x, y)));
+      c.quadraticCurveTo(cx + w, foot, cx + w - corner, foot);
+      c.lineTo(cx - w + corner, foot);
+      c.quadraticCurveTo(cx - w, foot, cx - side[side.length - 1][0], side[side.length - 1][1]);
+      side.reverse().forEach(([x, y]) => c.lineTo(cx - x, y));
+      c.closePath();
+    }
+    // A line that follows the side of the jar. side is -1 for left, 1 for right.
+    function jarLine(c, jar, cx, top, side, inset, from, to, width, stroke) {
+      c.beginPath();
+      for (let i = Math.round(from * DEEP); i <= to * DEEP; i++) {
+        c.lineTo(cx + side * (halfWidth(jar, i / DEEP) * CELL - inset), top + i * CELL);
+      }
+      c.lineWidth = width; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = stroke; c.stroke();
+    }
+    const WALLS = {
+      glass: [[0, "rgba(222,238,244,0.5)"], [0.08, "rgba(196,218,228,0.24)"], [0.5, "rgba(196,218,228,0.14)"], [0.92, "rgba(196,218,228,0.2)"], [1, "rgba(222,238,244,0.4)"]],
+      clay: [[0, "#7d4431"], [0.05, "#c98362"], [0.12, "#b56d4e"], [0.5, "#c27a57"], [0.9, "#97563f"], [1, "#6a3828"]],
+      tin: [[0, "#79848b"], [0.035, "#e2e8ea"], [0.08, "#98a3a9"], [0.5, "#bcc5c9"], [0.93, "#7d888e"], [0.97, "#b5bfc4"], [1, "#59646a"]],
+      wood: [[0, "#6d4a2c"], [0.05, "#bb8f5d"], [0.12, "#9b7145"], [0.5, "#b58a58"], [0.9, "#80592f"], [1, "#543919"]]
+    };
+    // Every jar has a clear front, so the layers can be seen in any material.
+    function drawJarBack(c, jar, cx, top) {
+      const wall = JARS[jar].wall, reach = 38 * CELL + wall, bottom = top + DEEP * CELL;
+      jarPath(c, jar, cx, top, wall);
+      c.fillStyle = ramp(c.createLinearGradient(cx - reach, 0, cx + reach, 0), WALLS[jar]);
+      c.fill();
+      if (jar === "clay" || jar === "wood") {
+        c.save(); c.clip();
+        if (jar === "clay") for (let i = 0; i < 260; i++) {
+          c.fillStyle = hash(i, 1) > 0.5 ? "rgba(255,214,184,0.16)" : "rgba(60,24,12,0.18)";
+          c.beginPath(); c.arc(cx + (hash(i, 2) - 0.5) * reach * 2, top + hash(i, 3) * 160, 0.4 + hash(i, 4) * 0.5, 0, TAU); c.fill();
+        }
+        else for (const side of [-1, 1]) for (const [k, a] of [[-2.4, 0.22], [-4.6, 0.12], [-7.2, 0.24]]) jarLine(c, jar, cx, top, side, k, 0, 1, 0.8, "rgba(58,34,14," + a + ")");
+        c.restore();
+      }
+      jarPath(c, jar, cx, top, 0);
+      if (jar === "glass") {
+        c.fillStyle = ramp(c.createLinearGradient(0, top, 0, bottom), [[0, "rgba(22,34,48,0.42)"], [1, "rgba(14,22,32,0.66)"]]);
+        c.fill();
+      } else {
+        c.fillStyle = "#19212a"; c.fill();
+        c.fillStyle = ramp(c.createLinearGradient(cx - 76, 0, cx + 76, 0), [[0, "rgba(4,7,11,0.62)"], [0.2, "rgba(4,7,11,0)"], [0.8, "rgba(4,7,11,0)"], [1, "rgba(4,7,11,0.62)"]]);
+        c.fill();
+        c.fillStyle = ramp(c.createLinearGradient(0, top, 0, top + 34), [[0, "rgba(4,7,11,0.55)"], [1, "rgba(4,7,11,0)"]]);
+        c.fill();
+      }
+    }
+    function drawJarFront(c, jar, cx, top) {
+      const wall = JARS[jar].wall, bottom = top + DEEP * CELL;
+      const mouth = halfWidth(jar, 0) * CELL + wall, foot = halfWidth(jar, 1) * CELL + wall;
+      const bar = (half, y, h, r, stops) => {
+        c.fillStyle = ramp(c.createLinearGradient(0, y, 0, y + h), stops);
+        c.beginPath(); c.roundRect(cx - half, y, half * 2, h, r); c.fill();
+      };
+      const fade = (a) => ramp(c.createLinearGradient(0, top + 20, 0, bottom - 10), [[0, "rgba(255,255,255," + a + ")"], [1, "rgba(255,255,255," + a * 0.18 + ")"]]);
+      const shine = jar === "glass" ? 1 : 0.72;
+
+      // Light on the clear front
+      c.save();
+      jarPath(c, jar, cx, top, 0); c.clip();
+      jarLine(c, jar, cx, top, -1, 13, 0.26, 0.74, 8, fade(0.2 * shine));
+      jarLine(c, jar, cx, top, -1, 13, 0.82, 0.86, 7, "rgba(255,255,255," + 0.07 * shine + ")");
+      jarLine(c, jar, cx, top, -1, 23, 0.28, 0.56, 1.8, fade(0.13 * shine));
+      jarLine(c, jar, cx, top, 1, 8, 0.24, 0.9, 2.2, fade(0.17 * shine));
+      c.fillStyle = ramp(c.createLinearGradient(0, bottom - 18, 0, bottom), [[0, "rgba(255,226,184,0)"], [1, "rgba(255,226,184,0.1)"]]);
+      c.fillRect(cx - 80, bottom - 18, 160, 18);
+      c.restore();
+
+      if (jar === "glass") {
+        jarLine(c, jar, cx, top, -1, -wall + 0.6, 0.05, 0.96, 1, "rgba(240,250,255,0.5)");
+        jarLine(c, jar, cx, top, 1, -wall + 0.6, 0.05, 0.96, 1, "rgba(240,250,255,0.32)");
+        jarLine(c, jar, cx, top, -1, 0.4, 0.1, 0.96, 0.7, "rgba(240,250,255,0.2)");
+        jarLine(c, jar, cx, top, 1, 0.4, 0.1, 0.96, 0.7, "rgba(240,250,255,0.16)");
+        bar(foot - 6, bottom + 1, 5, 2.5, [[0, "rgba(232,244,248,0.12)"], [1, "rgba(232,244,248,0.4)"]]);
+        bar(mouth + 3, top - 8, 11, 5.5, [[0, "rgba(240,248,250,0.78)"], [0.35, "rgba(190,212,222,0.42)"], [1, "rgba(220,236,242,0.6)"]]);
+        bar(mouth - 4, top - 6.4, 1.6, 0.8, [[0, "rgba(255,255,255,0.75)"], [1, "rgba(255,255,255,0.75)"]]);
+      } else if (jar === "clay") {
+        jarLine(c, jar, cx, top, -1, -wall + 2.4, 0.12, 0.8, 1.6, "rgba(255,216,186,0.3)");
+        bar(mouth + 6, top - 10, 15, 7, [[0, "#dba07d"], [0.3, "#c07a58"], [1, "#8d4d37"]]);
+        bar(mouth, top - 8.4, 1.8, 0.9, [[0, "rgba(255,232,210,0.5)"], [1, "rgba(255,232,210,0.5)"]]);
+        bar(foot - 5, bottom + 2, 5, 2.5, [[0, "#8a4c36"], [1, "#64331f"]]);
+      } else if (jar === "tin") {
+        for (let i = 1; i < 9; i++) for (const x of [cx - mouth, cx + mouth - wall]) {
+          c.fillStyle = "rgba(36,46,52,0.42)"; c.fillRect(x, top + i * 17, wall, 1.8);
+          c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(x, top + i * 17 + 1.8, wall, 1);
+        }
+        bar(mouth + 3, top - 8, 11, 4, [[0, "#eef2f3"], [0.3, "#a9b4b9"], [0.7, "#8a959b"], [1, "#c5ced2"]]);
+        bar(mouth + 3, bottom - 1, 9, 4, [[0, "#c9d1d5"], [0.5, "#8b969c"], [1, "#5f6a70"]]);
+      } else {
+        jarLine(c, jar, cx, top, -1, -wall + 2, 0.08, 0.9, 1.4, "rgba(255,226,180,0.26)");
+        bar(mouth + 3, top - 9, 13, 5, [[0, "#cfa371"], [0.35, "#a87c4c"], [1, "#75502c"]]);
+        bar(mouth - 2, top - 7.4, 1.6, 0.8, [[0, "rgba(255,238,208,0.45)"], [1, "rgba(255,238,208,0.45)"]]);
+        bar(mouth + 2.5, top + 4, 3.4, 1.7, [[0, "#5c4430"], [1, "#372617"]]);
+        bar(foot + 0.5, bottom - 5, 3.6, 1.8, [[0, "#5c4430"], [1, "#372617"]]);
+      }
+    }
+    function drawShadow(c, cx) {
+      for (const [x, y, rx, ry, a] of [[cx + 16, BASE_Y + 10, 124, 17, 0.42], [cx + 2, BASE_Y + 7, 84, 6, 0.55]]) {
+        c.save(); c.translate(x, y); c.scale(rx, ry);
+        c.fillStyle = ramp(c.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, "rgba(12,7,4," + a + ")"], [0.55, "rgba(12,7,4," + a * 0.6 + ")"], [1, "rgba(12,7,4,0)"]]);
+        c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill();
+        c.restore();
+      }
+    }
+
+    /* Sand */
+
+    function drawSand(c, cx) {
+      shapeSand();
+      if (S.settled) {
+        c.save();
+        jarPath(c, S.jar, cx, MOUTH_Y, 0); c.clip();
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+        c.drawImage(sandLayer, cx - GW, NECK_Y, GW * CELL, GH * CELL);
+        c.restore();
+      }
+      SANDS.forEach((sand, i) => {
+        c.fillStyle = css(mix(sand.rgb, [255, 246, 230], 0.16));
+        c.beginPath();
+        for (const g of S.falling) {
+          if (g.sand !== i || g.y < 1) continue;
+          // Each falling cell is shown as a few fine grains that keep their own places.
+          if (g.seed === undefined) g.seed = Math.floor(Math.random() * 997);
+          for (let k = 0; k < 4; k++) {
+            const r = 0.36 + hash(g.seed, k) * 0.34;
+            const x = cx - GW + (g.x + 0.5 + (hash(k, g.seed) - 0.5) * 1.7) * CELL;
+            const y = NECK_Y + (g.y - hash(g.seed + 7, k) * Math.max(1.4, g.v * 1.3)) * CELL;
+            if (y < NECK_Y || y > surfaceAt(x - cx)) continue;
+            c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU);
+          }
+        }
+        c.fill();
+      });
+    }
+
+    function drawHourglass(c, cx) {
+      if (S.lift >= 1) return;
+      c.save();
+      c.translate(0, -170 * S.lift);
+      c.lineCap = "round";
+      c.strokeStyle = "#7d6750"; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(cx - 36, -200); c.lineTo(cx - 36, 14); c.moveTo(cx + 36, -200); c.lineTo(cx + 36, 14); c.stroke();
+      const bulb = () => {
+        c.beginPath();
+        c.moveTo(cx - 40, 20);
+        c.bezierCurveTo(cx - 45, 70, cx - 6, 74, cx - 5, NECK_Y);
+        c.lineTo(cx + 5, NECK_Y);
+        c.bezierCurveTo(cx + 6, 74, cx + 45, 70, cx + 40, 20);
+        c.closePath();
+      };
+      bulb();
+      c.fillStyle = ramp(c.createLinearGradient(cx - 42, 0, cx + 42, 0), [[0, "rgba(214,232,240,0.26)"], [0.3, "rgba(196,216,224,0.09)"], [0.75, "rgba(196,216,224,0.09)"], [1, "rgba(214,232,240,0.2)"]]);
+      c.fill();
+      c.save(); bulb(); c.clip();
+      const left = Math.max(0, 1 - S.settled / 4900), y = 88 - 58 * left;
+      const grains = c.createPattern(bulbTiles[S.sand], "repeat");
+      grains.setTransform(new DOMMatrix().scale(CELL / FINE));
+      const heap = () => { c.beginPath(); c.moveTo(cx - 50, y - 4); c.bezierCurveTo(cx - 22, y - 2, cx - 12, y + 7, cx, y + 7); c.bezierCurveTo(cx + 12, y + 7, cx + 22, y - 2, cx + 50, y - 4); c.lineTo(cx + 50, 110); c.lineTo(cx - 50, 110); c.closePath(); };
+      heap(); c.fillStyle = grains; c.fill();
+      heap(); c.fillStyle = ramp(c.createLinearGradient(cx - 40, 0, cx + 40, 0), [[0, "rgba(10,14,22,0.42)"], [0.38, "rgba(255,250,238,0.1)"], [1, "rgba(10,14,22,0.46)"]]); c.fill();
+      c.strokeStyle = "rgba(255,255,255,0.26)"; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(cx - 30, 28); c.quadraticCurveTo(cx - 31, 46, cx - 23, 60); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,0.14)"; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(cx + 33, 28); c.quadraticCurveTo(cx + 34, 48, cx + 22, 64); c.stroke();
+      c.restore();
+      bulb(); c.strokeStyle = "rgba(226,240,246,0.55)"; c.lineWidth = 1.4; c.stroke();
+      // The lower half is missing: the jar takes its place.
+      c.beginPath(); c.moveTo(cx - 5, NECK_Y); c.quadraticCurveTo(cx - 6, NECK_Y + 8, cx - 13, NECK_Y + 12);
+      c.moveTo(cx + 5, NECK_Y); c.quadraticCurveTo(cx + 6, NECK_Y + 8, cx + 13, NECK_Y + 12); c.stroke();
+      c.fillStyle = ramp(c.createLinearGradient(0, 11, 0, 21), [[0, "#d2a674"], [0.4, "#a87c4c"], [1, "#6f4c2a"]]);
+      c.beginPath(); c.roundRect(cx - 50, 11, 100, 10, 5); c.fill();
+      c.fillStyle = "rgba(255,238,208,0.4)"; c.beginPath(); c.roundRect(cx - 44, 12.6, 88, 1.3, 0.6); c.fill();
+      c.restore();
+    }
+
+    /* Flowers */
+
+    const CREAM = [239, 228, 210];
+    function flowerColours() {
+      const order = S.counts.map((n, i) => ({ n, i })).filter((o) => o.n).sort((a, b) => b.n - a.n);
+      if (!order.length) return { petal: CREAM, heart: [205, 176, 134] };
+      const petal = mix(SANDS[order[0].i].rgb, [255, 250, 240], 0.28);
+      const heart = order[1] ? SANDS[order[1].i].rgb : mix(SANDS[order[0].i].rgb, [60, 46, 38], 0.35);
+      return { petal, heart };
+    }
+    const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+    function leaf(c, x, y, turn, size) {
+      if (size <= 0) return;
+      c.save(); c.translate(x, y); c.rotate(turn); c.scale(size, size);
+      c.fillStyle = ramp(c.createLinearGradient(-8, 0, 8, 0), [[0, "#9ab495"], [0.5, "#83a07f"], [1, "#66846a"]]);
+      c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(11, -7, 9, -20, 0, -29); c.bezierCurveTo(-9, -20, -11, -7, 0, 0); c.fill();
+      c.strokeStyle = "rgba(236,246,228,0.35)"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(0, -2); c.lineTo(0, -23); c.stroke();
+      c.restore();
+    }
+    // Drawn before the sand, so each stem comes up out of its surface.
+    function drawFlowers(c, cx) {
+      if (S.bloom <= 0) return;
+      const { petal, heart } = flowerColours();
+      const stems = [
+        { x: -46, y: 112, r: 20, off: -13, wait: 0.12 },
+        { x: 45, y: 100, r: 21, off: 13, wait: 0.2 },
+        { x: 3, y: 64, r: 30, off: 0, wait: 0 }
+      ];
+      stems.forEach((s, n) => {
+        const grow = ease((S.bloom - s.wait) / 0.5), unfold = ease((S.bloom - s.wait - 0.36) / 0.44);
+        if (grow <= 0) return;
+        const wind = (Math.sin(clock * 0.85 + n * 1.7) + 0.4 * Math.sin(clock * 1.9 + n)) * unfold;
+        const foot = s.off * 0.6, root = Math.min(BASE_Y - 3, surfaceAt(foot) + 8);
+        const p0 = [cx + foot, root], p1 = [cx + s.off + wind * 0.5, MOUTH_Y - 24], p2 = [cx + s.x + wind * 2.2, s.y + Math.abs(wind) * 0.3];
+        const at = (t) => [0, 1].map((k) => (1 - t) * (1 - t) * p0[k] + 2 * t * (1 - t) * p1[k] + t * t * p2[k]);
+        const tip = at(grow), bend = mix(p0, p1, grow);
+        const stem = (dx, width, colour) => {
+          c.strokeStyle = colour; c.lineWidth = width; c.lineCap = "round";
+          c.beginPath(); c.moveTo(p0[0] + dx, p0[1]); c.quadraticCurveTo(bend[0] + dx, bend[1], tip[0] + dx, tip[1]); c.stroke();
+        };
+        stem(0, 3.4, "#6f8d70"); stem(-0.7, 1.1, "rgba(190,212,180,0.55)");
+        if (s.off === 0) {
+          const low = at(0.62), high = at(0.74);
+          leaf(c, low[0], low[1], -1 + wind * 0.05, unfold * 0.92);
+          leaf(c, high[0], high[1], 0.95 + wind * 0.05, unfold * 0.86);
+        }
+        if (unfold <= 0) return;
+
+        c.save(); c.translate(p2[0], p2[1]); c.scale(unfold, unfold); c.rotate((1 - unfold) * -0.5 + s.x * 0.004 + wind * 0.035);
+        c.fillStyle = ramp(c.createRadialGradient(0, 0, 0, 0, 0, s.r * 1.7), [[0, css(petal, 0.2)], [1, css(petal, 0)]]);
+        c.beginPath(); c.arc(0, 0, s.r * 1.7, 0, TAU); c.fill();
+        for (const [len, wide, shade] of [[1.08, 0.4, 0.2], [0.8, 0.34, 0]]) {
+          const L = s.r * len, w = s.r * wide, base = mix(petal, [52, 44, 58], shade);
+          c.fillStyle = ramp(c.createLinearGradient(0, 0, 0, -L), [[0, css(mix(base, heart, 0.45))], [0.45, css(base)], [1, css(mix(base, [255, 252, 246], 0.32))]]);
+          c.strokeStyle = css(mix(base, [40, 34, 46], 0.4), 0.22); c.lineWidth = 0.6;
+          for (let i = 0; i < 8; i++) {
+            c.save(); c.rotate(((i + (shade ? 0 : 0.5)) / 8) * TAU);
+            c.beginPath(); c.moveTo(0, 0);
+            c.bezierCurveTo(w * 0.7, -L * 0.24, w * 1.5, -L * 0.8, w * 0.42, -L * 0.98);
+            c.quadraticCurveTo(0, -L * 1.03, -w * 0.42, -L * 0.98);
+            c.bezierCurveTo(-w * 1.5, -L * 0.8, -w * 0.7, -L * 0.24, 0, 0);
+            c.fill(); c.stroke();
+            c.restore();
+          }
+        }
+        const h = s.r * 0.25;
+        c.fillStyle = ramp(c.createRadialGradient(-h * 0.3, -h * 0.4, 0, 0, 0, h), [[0, css(mix(heart, [255, 250, 238], 0.4))], [1, css(mix(heart, [46, 34, 32], 0.18))]]);
+        c.beginPath(); c.arc(0, 0, h, 0, TAU); c.fill();
+        c.fillStyle = css(mix(heart, [255, 246, 224], 0.7), 0.85);
+        for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; c.beginPath(); c.arc(Math.cos(a) * h * 1.18, Math.sin(a) * h * 1.18, s.r * 0.034, 0, TAU); c.fill(); }
+        c.restore();
+      });
+    }
+
+    function draw() {
+      if (!S) return;
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      const cx = centre();
+      shapeSand();
+      stamp("room", (c) => { drawRoom(c); drawShadow(c, cx); });
+      drawSky(ctx);
+      stamp("back-" + S.jar, (c) => drawJarBack(c, S.jar, cx, MOUTH_Y));
+      drawFlowers(ctx, cx);
+      drawSand(ctx, cx);
+      stamp("front-" + S.jar, (c) => drawJarFront(c, S.jar, cx, MOUTH_Y));
+      drawHourglass(ctx, cx);
+    }
+
+    /* ---------- Night air: stars, windows and flowers move a little. Only redraws. ---------- */
+
+    let clock = 0, airFrame = 0, airAt = 0;
+    function air(now) {
+      airFrame = 0;
+      if (S.phase === "end" || motion.matches) return;
+      if (now - airAt >= 30) {
+        clock += Math.min(0.1, (now - airAt) / 1000);
+        airAt = now;
+        if (!raf && S.phase !== "count") draw();
+      }
+      airFrame = requestAnimationFrame(air);
+    }
+    function wakeAir() {
+      if (airFrame || motion.matches) return;
+      airAt = performance.now();
+      airFrame = requestAnimationFrame(air);
+    }
+
+    /* ---------- Loop: runs only while something is moving ---------- */
+
+    let raf = 0, last = 0;
+    function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+    function tick(now) {
+      raf = 0;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (S.phase === "end") return draw();
+      if (S.phase === "pour") {
+        stepSand(dt);
+        if (S.full) { draw(); return finishPour(); }
+      }
+      if (S.phase === "bloom") {
+        S.lift = Math.min(1, S.lift + dt / 0.9);
+        S.bloom = Math.min(1, S.bloom + dt / 3);
+        if (S.bloom >= 1) { draw(); return showChoice(); }
+      }
+      draw();
+      if (S.phase === "bloom" || (S.phase === "pour" && (S.flow > 0 || S.falling.length))) raf = requestAnimationFrame(tick);
+    }
+
+    /* ---------- What the cloud may say: only what is visible ---------- */
+
+    const cap = (s) => s[0].toUpperCase() + s.slice(1);
+    function describe() {
+      const total = S.runs.reduce((n, r) => n + r.n, 0);
+      if (!total) return "";
+      const layers = [];
+      for (const r of S.runs) {
+        if (r.n < total * 0.04) continue;
+        const name = SANDS[r.sand].name;
+        if (layers[layers.length - 1] !== name) layers.push(name);
+      }
+      if (!layers.length) return "Many thin layers.";
+      let text;
+      if (layers.length === 1) text = "All " + layers[0] + ".";
+      else if (layers.length === 2) text = cap(layers[0]) + " first, then " + layers[1] + " on top.";
+      else if (layers.length === 3) text = cap(layers[0]) + ", then " + layers[1] + ", then " + layers[2] + " on top.";
+      else {
+        const names = [...new Set(layers)];
+        text = cap(names.slice(0, -1).join(", ")) + " and " + names[names.length - 1] + ", in turns.";
+      }
+      const p = S.pace;
+      if (p.slow > total * 0.7) text += " It came down slowly.";
+      else if (p.fast > total * 0.7) text += " It came down fast.";
+      else if (p.slow > total * 0.2 && p.fast > total * 0.2) text += " Slow for a while, and fast for a while.";
+      return text;
+    }
+
+    /* ---------- Screens ---------- */
+
+    const say = (text) => (quiet || !text ? "" : '<p class="speech" aria-live="polite">' + text + "</p>");
+    const hint = (text) => '<p class="hint">' + text + "</p>";
+    const btn = (act, text, cls) => '<button type="button" class="' + (cls || "btn") + '" data-act="' + act + '">' + text + "</button>";
+
+    function show(phase, html) {
+      S.phase = phase;
+      scene.classList.toggle("can-pour", phase === "pour");
+      $("leaveBtn").hidden = $("quietBtn").hidden = phase === "end";
+      scene.classList.toggle("is-still", phase === "end");
+      panel.innerHTML = html;
+      wakeAir();
+      panel.focus({ preventScroll: true });
+    }
+
+    function showOpen() {
+      show("open",
+        say("It’s late. You can put some of the day down here.") +
+        '<div class="stack">' + btn("jars", "Get a jar") + "</div>" +
+        '<div class="row">' + btn("count", "Close my eyes for a moment first", "link") + "</div>");
+      draw();
+    }
+
+    function showCount() {
+      show("count", '<button type="button" class="count" data-act="count-start"><span>Tap once and close your eyes.<br />Tap again when it feels like thirty seconds.</span></button>');
+      panel.firstChild.focus({ preventScroll: true });
+    }
+    let countFrom = 0;
+    function startCount(el) {
+      countFrom = performance.now();
+      el.dataset.act = "count-stop";
+      el.classList.add("is-running");
+      el.innerHTML = "<span>Tap when it feels like thirty seconds.</span>";
+    }
+    function stopCount() {
+      const s = Math.round((performance.now() - countFrom) / 1000);
+      const text = s < 120 ? s + (s === 1 ? " second" : " seconds") : "About " + Math.round(s / 60) + " minutes";
+      show("counted", '<p class="speech" aria-live="polite">' + text + ".</p>" + '<div class="stack">' + btn("jars", "Get a jar") + "</div>");
+    }
+
+    function showJars() {
+      show("jars",
+        say("Which one feels right to hold?") +
+        '<div class="jars">' + Object.keys(JARS).map((k) => '<button type="button" data-act="jar" data-jar="' + k + '"><canvas width="180" height="186"></canvas>' + JARS[k].label + "</button>").join("") + "</div>" +
+        '<div class="row">' + btn("any-jar", "Any jar is fine", "link") + "</div>");
+      panel.querySelectorAll("[data-jar]").forEach((b) => {
+        const c = b.firstChild.getContext("2d");
+        c.scale(0.98, 0.98);
+        drawJarBack(c, b.dataset.jar, 92, 18);
+        drawJarFront(c, b.dataset.jar, 92, 18);
+      });
+    }
+
+    function showPour() {
+      show("pour",
+        '<p class="hint" id="pourHint">Slide to let the sand fall. Change colour whenever you like.</p>' +
+        '<div class="sands" role="group" aria-label="Sand">' + SANDS.map((s, i) =>
+          '<button type="button" class="sand" data-act="sand" data-sand="' + i + '" aria-pressed="' + (i === S.sand) + '" aria-label="' + cap(s.name) + " sand, " + s.tip + '"><span class="tip" aria-hidden="true">' + s.tip + "</span></button>").join("") + "</div>" +
+        '<label class="flow"><svg width="10" height="26" aria-hidden="true"><path d="M5 2v22" stroke="#bdb8ad" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/></svg>' +
+        '<input id="flow" type="range" min="0" max="100" step="5" value="0" aria-label="How fast the sand falls" aria-valuetext="stopped" />' +
+        '<svg width="14" height="26" aria-hidden="true"><path d="M7 4v18" stroke="#bdb8ad" stroke-width="8" stroke-linecap="round"/></svg></label>' +
+        '<div class="stack">' + btn("enough", "That’s enough") + "</div>");
+      panel.querySelectorAll(".sand").forEach((b, i) => b.append(sandTile(i, 22, 4)));
+      draw();
+    }
+    function setFlow(v) {
+      S.flow = Math.max(0, Math.min(100, v)) / 100;
+      const input = $("flow");
+      if (input) {
+        input.value = v;
+        input.style.setProperty("--v", S.flow);
+        input.setAttribute("aria-valuetext", S.flow === 0 ? "stopped" : S.flow < 0.36 ? "slow" : S.flow > 0.7 ? "fast" : "steady");
+      }
+      kick();
+    }
+
+    function finishPour() {
+      S.flow = 0;
+      settleAll();
+      draw();
+      S.said = describe();
+      if (quiet || !S.said) return startBloom();
+      show("reflect", say(S.said) + '<div class="row">' + btn("bloom", "Go on") + btn("not-it", "That’s not it") + "</div>");
+    }
+    function startBloom(note) {
+      show("bloom", note ? say(note) : "");
+      if (motion.matches) { S.lift = S.bloom = 1; draw(); return showChoice(note); }
+      kick();
+    }
+
+    function showChoice(note) {
+      show("choice",
+        (typeof note === "string" ? say(note) : "") +
+        '<p class="label" id="tonight">Tonight</p>' +
+        '<div class="three" role="group" aria-labelledby="tonight">' + btn("do", "Do a little") + btn("sleep", "Go to sleep") + btn("open-end", "Leave it open") + "</div>" +
+        (S.card ? hint("Your card: " + S.card.keep.toLowerCase() + ".") : "") +
+        '<div class="row">' + btn("deck", S.card ? "Draw another rest card" : "Draw a rest card", "link") + "</div>");
+    }
+    function showSmall(kind) {
+      S.plan = kind;
+      show("small",
+        '<p class="label">' + (kind === "tonight" ? "One small thing tonight, if you want one" : "One small thing for the morning, if you want one") + "</p>" +
+        '<div class="stack">' + SMALL[kind].map((t) => btn("pick", t)).join("") + "</div>" +
+        '<div class="row">' + btn("pick-none", "Nothing in particular", "link") + "</div>");
+    }
+
+    function showDeck() {
+      show("deck",
+        '<p class="hint">Pick any card. You can ignore what it says.</p>' +
+        '<div class="deck">' + [1, 2, 3].map((n) => '<button type="button" class="card" data-act="draw" aria-label="Face-down card ' + n + '">' + CARD_BACK + "</button>").join("") + "</div>" +
+        '<div class="row">' + btn("back", "Back", "link") + "</div>");
+    }
+    function drawCard() {
+      let i;
+      do i = Math.floor(Math.random() * CARDS.length); while (i === S.lastCard);
+      S.lastCard = i;
+      const c = CARDS[i];
+      show("card",
+        '<div class="drawn"><div class="card front">' + c.art + "</div>" +
+        '<div aria-live="polite"><p class="label">' + c.name + "</p>" + hint(c.line) + "</div></div>" +
+        '<div class="row">' + btn("keep", "Keep this one") + btn("draw", "Draw again") + btn("back", "Put it back", "link") + "</div>");
+    }
+
+    // Every exit arrives here. Nothing animates and nothing is asked.
+    function end(note) {
+      S.flow = 0;
+      settleAll();
+      const lines = [];
+      if (S.card && note !== null) lines.push(S.card.keep + ".");
+      if (note) lines.push(note);
+      show("end", (lines.length ? '<p class="label">' + lines.join("<br />") + "</p>" : "") + hint("You can put the phone down now."));
+      draw();
+    }
+
+    /* ---------- Input ---------- */
+
+    const ACTIONS = {
+      jars: showJars,
+      count: showCount,
+      "count-start": startCount,
+      "count-stop": stopCount,
+      jar: (el) => { S.jar = el.dataset.jar; showPour(); },
+      "any-jar": showPour,
+      sand: (el) => {
+        const next = +el.dataset.sand;
+        if (next !== S.sand && S.runs.length) { S.prev = S.sand; S.blend = BLEND; }
+        S.sand = next;
+        panel.querySelectorAll(".sand").forEach((b) => b.setAttribute("aria-pressed", b === el));
+        draw();
+      },
+      enough: finishPour,
+      bloom: () => startBloom(),
+      "not-it": () => startBloom("Okay. I take that back."),
+      do: () => showSmall("tonight"),
+      sleep: () => showSmall("morning"),
+      "open-end": () => end(""),
+      pick: (el) => end((S.plan === "tonight" ? "Tonight: " : "In the morning: ") + el.textContent.toLowerCase() + "."),
+      "pick-none": () => end(S.plan === "tonight" ? "Tonight: a little." : "Tonight: sleep."),
+      deck: showDeck,
+      draw: drawCard,
+      keep: () => { S.card = CARDS[S.lastCard]; showChoice(); },
+      back: showChoice
+    };
+
+    // A long press shows the tip and does not change the sand.
+    let pressTimer = 0, longPressed = false;
+    panel.addEventListener("pointerdown", (e) => {
+      const el = e.target.closest(".sand");
+      longPressed = false;
+      if (!el) return;
+      pressTimer = setTimeout(() => { longPressed = true; el.classList.add("show-tip"); }, 380);
+    });
+    const endPress = () => {
+      clearTimeout(pressTimer);
+      panel.querySelectorAll(".show-tip").forEach((b) => setTimeout(() => b.classList.remove("show-tip"), 900));
+    };
+    window.addEventListener("pointerup", endPress);
+    window.addEventListener("pointercancel", endPress);
+    panel.addEventListener("contextmenu", (e) => { if (e.target.closest(".sand")) e.preventDefault(); });
+
+    panel.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-act]");
+      if (!el) return;
+      if (longPressed && el.classList.contains("sand")) { longPressed = false; return; }
+      ACTIONS[el.dataset.act](el);
+    });
+    panel.addEventListener("input", (e) => { if (e.target.id === "flow") setFlow(+e.target.value); });
+
+    // Dragging sideways on the scene moves the same flow control.
+    let drag = null;
+    stage.addEventListener("pointerdown", (e) => {
+      if (S.phase !== "pour") return;
+      drag = { x: e.clientX, from: S.flow * 100 };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener("pointermove", (e) => { if (drag && S.phase === "pour") setFlow(Math.max(0, Math.min(100, drag.from + (e.clientX - drag.x) * 0.6))); });
+    ["pointerup", "pointercancel"].forEach((t) => stage.addEventListener(t, () => { drag = null; }));
+
+    $("leaveBtn").addEventListener("click", () => end(null));
+    $("quietBtn").addEventListener("click", () => {
+      quiet = !quiet;
+      $("quietBtn").textContent = quiet ? "Let the cloud talk" : "Quiet the cloud";
+      $("quietBtn").setAttribute("aria-pressed", quiet);
+      scene.classList.toggle("is-quiet", quiet);
+      if (S.phase === "reflect" && quiet) startBloom();
+      else if (S.phase === "open") showOpen();
+      else if (S.phase === "jars") showJars();
+      else if (quiet && S.phase === "bloom") panel.innerHTML = "";
+      $("quietBtn").focus({ preventScroll: true });
+    });
+    $("resetBtn").addEventListener("click", () => { S = freshState(); showOpen(); window.scrollTo(0, 0); });
+
+    /* ---------- Cloud: it looks and blinks. Its face never reacts to leaving. ---------- */
+
+    const eyes = $("eyes"), eyeList = [...document.querySelectorAll(".eye")];
+    window.addEventListener("pointermove", (e) => {
+      if (S.phase === "end" || motion.matches) return;
+      const r = eyes.getBoundingClientRect();
+      const dx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / 180));
+      const dy = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / 160));
+      eyes.setAttribute("transform", "translate(" + dx * 5 + " " + dy * 3.5 + ")");
+    });
+    const lids = (closed) => eyeList.forEach((el) => { el.setAttribute("height", closed ? 2.5 : 13); el.setAttribute("y", closed ? 56 : 50); });
+    (function blink() {
+      setTimeout(() => {
+        if (S.phase !== "end" && !motion.matches) { lids(true); setTimeout(() => lids(false), 130); }
+        blink();
+      }, 3000 + Math.random() * 2800);
+    })();
+
+    S = freshState();
+    window.addEventListener("resize", resize);
+    showOpen();
+    resize();
+  })();
+  </script>
+</body>
+</html>
