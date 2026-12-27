@@ -147,9 +147,16 @@
       font-weight: 400;
       box-shadow: none;
     }
-    .closed-note {
+    .closed-panel {
       margin: auto 0;
-      padding: 28px 8px;
+      display: grid;
+      gap: 22px;
+      justify-items: center;
+      padding: 12px 0;
+    }
+    .closed-note {
+      margin: 0;
+      padding: 0 8px;
       color: #c8c2b8;
       font-family: var(--serif);
       font-size: 1.35rem;
@@ -157,6 +164,14 @@
       text-align: center;
       text-wrap: balance;
     }
+    .btn.restart-demo {
+      width: min(280px, 100%);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #efe6d6;
+      font-weight: 500;
+    }
+    body.is-closed #resetBtn { display: none; }
     body::after {
       content: "";
       position: fixed;
@@ -1335,7 +1350,7 @@
         closing = false;
         closeTimer = 0;
         document.body.classList.remove("is-dimming");
-        show("closed", '<p class="closed-note">Session closed. Your jar stays safe here.</p>');
+        show("closed", '<div class="closed-panel"><p class="closed-note">Session closed. Your jar stays safe here.</p>' + btn("restart", "Restart demo", "btn restart-demo") + "</div>");
         draw();
       };
       if (motion.matches) return finish();
@@ -1371,7 +1386,8 @@
       draw: drawCard,
       keep: () => { S.card = CARDS[S.lastCard]; showChoice(); },
       back: showChoice,
-      "close-jar": closeSession
+      "close-jar": closeSession,
+      restart: restartDemo
     };
 
     // A long press shows the tip and does not change the sand.
@@ -1420,7 +1436,7 @@
       else if (quiet && S.phase === "bloom") panel.innerHTML = "";
       $("quietBtn").focus({ preventScroll: true });
     });
-    $("resetBtn").addEventListener("click", () => {
+    function restartDemo() {
       closing = false;
       clearTimeout(closeTimer);
       closeTimer = 0;
@@ -1428,7 +1444,8 @@
       S = freshState();
       showOpen();
       window.scrollTo(0, 0);
-    });
+    }
+    $("resetBtn").addEventListener("click", restartDemo);
 
     /* ---------- Cloud: it looks and blinks. Its face never reacts to leaving. ---------- */
 
