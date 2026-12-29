@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Tonight's Jar · A Companion at the End of a Long Day</title>
+  <title>The Quiet Jar · A Companion at the End of a Long Day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" />
@@ -1396,7 +1396,7 @@
       const lines = [];
       if (S.card && note !== null) lines.push(S.card.keep + ".");
       if (note) lines.push(note);
-      show("end", (lines.length ? '<p class="label">' + lines.join("<br />") + "</p>" : "") + hint("You can put the phone down now.") + '<div class="stack">' + btn("close-jar", "Close tonight's jar", "btn close-jar") + "</div>");
+      show("end", (lines.length ? '<p class="label">' + lines.join("<br />") + "</p>" : "") + hint("You can put the phone down now.") + '<div class="stack">' + btn("close-jar", "Close the jar", "btn close-jar") + "</div>");
       draw();
     }
     let closing = false, closeTimer = 0;

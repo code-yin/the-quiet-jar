@@ -1,8 +1,8 @@
-# Tonight's Jar
+# The Quiet Jar
 
 Task A prototype for the Empathic Computing Lab, Project 6.
 
-Live: https://code-yin.github.io/tonights-jar/
+Live: https://code-yin.github.io/the-quiet-jar/
 
 Open `index.html` in a browser, or use the live link. It is a single file and it stores nothing. The page asks Google Fonts for Lora and Inter; if that request fails, it uses the system fonts. **Restart demo** at the bottom of the page starts a new visit. After a change, commit `index.html` and push to `main`. GitHub Pages publishes the same link again.
 
